@@ -1,0 +1,3 @@
+- Initialize NextJs project within the root directory using https://nextjs.org/docs/app/getting-started/installation as reference, using create-next-app
+- After the project has been intialized, set up values, secret followed by Typescript, app router and Tailwind guide
+- verify with `npm run dev` or equivalent command
