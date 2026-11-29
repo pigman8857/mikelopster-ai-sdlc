@@ -10,7 +10,8 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test": "node --import ./test/hooks.mjs --test test/db.test.mjs test/api.test.mjs",
-    "test:integration": "next build && node --test test/api.integration.test.mjs"
+    "test:integration": "next build && node --test test/api.integration.test.mjs",
+    "db:reset": "node -e \"require('fs').rmSync('data/farmart.db', { force: true })\" && node --import ./test/hooks.mjs --input-type=module -e \"await import('./lib/db.ts')\""
   },
   "dependencies": {
     "@xyflow/react": "^13.0.2",

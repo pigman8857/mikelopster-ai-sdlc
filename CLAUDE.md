@@ -13,6 +13,7 @@ npm run lint
 npx tsc --noEmit             # run `npx next typegen` first if PageProps types for a new route are missing
 npm run storybook            # http://localhost:6006
 npm run build-storybook      # checks every story compiles, no browser needed
+npm run db:reset             # rebuild data/farmart.db from data/seed.sql (stop `next dev` first)
 npm test                     # API unit tests: lib/db.ts and the route handlers, on an in-memory database
 npm run test:integration     # builds, starts `next start` on a temp database, checks each endpoint against openapi.yaml
 node lib/design-md.check.mjs # assert script for the DESIGN.md parser
@@ -31,7 +32,7 @@ Changing a token in `DESIGN.md` does not change the storefront. Update `public/s
 
 ## API and database
 
-Route handlers in `app/api/` read SQLite through `node:sqlite` (Node 24, no driver package). `lib/db.ts` opens `data/farmart.db`, creating and seeding it from `data/seed.sql` the first time; the `.db` file is gitignored, so delete it to reseed. `public/docs/openapi.yaml` is the API spec, and its `info.description` says which endpoints are implemented: today the ones the storefront calls (categories, products with search, promotions, deals), while cart, wishlist, register and product detail are designed but not built. The product detail page still reads `lib/products.ts`, so a product's data lives in two places until it moves to SQLite.
+Route handlers in `app/api/` read SQLite through `node:sqlite` (Node 24, no driver package). `lib/db.ts` opens `data/farmart.db`, creating and seeding it from `data/seed.sql` the first time; the `.db` file is gitignored, and `npm run db:reset` rebuilds it. The `onboard` skill covers first-time setup and changes to the seed data. `public/docs/openapi.yaml` is the API spec, and its `info.description` says which endpoints are implemented: today the ones the storefront calls (categories, products with search, promotions, deals), while cart, wishlist, register and product detail are designed but not built. The product detail page still reads `lib/products.ts`, so a product's data lives in two places until it moves to SQLite.
 
 Rules for handlers:
 
