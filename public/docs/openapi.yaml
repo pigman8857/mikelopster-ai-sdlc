@@ -1,0 +1,425 @@
+openapi: 3.1.0
+info:
+  title: Farmart API
+  version: 0.1.0
+  description: |
+    Designed from the current UI: the storefront at `/` and the product detail page at `/products/{slug}`.
+    `/design` and `/flow` read `DESIGN.md` and the code directly, so they need no API.
+
+    Implemented, on SQLite (`data/seed.sql`): `/api/hello`, `/api/categories`, `/api/products`, `/api/promotions`
+    and `/api/deals`, which feed the storefront and its search. Every other operation is a design for the backend
+    that would replace `lib/products.ts` and the in-memory cart and wishlist.
+servers:
+  - url: /
+# Public by default. Cart and wishlist operations require the session cookie.
+security: []
+tags:
+  - name: System
+    description: Checks that the API is up.
+  - name: Catalog
+    description: Product cards, product detail, search, category tabs and rows.
+  - name: Promotions
+    description: Hero slider, promo banner, Featured Brands and Top Saver Today.
+  - name: Cart
+    description: The cart summary in the header and Add To Cart.
+  - name: Wishlist
+    description: The heart button on cards and the wishlist count.
+  - name: Account
+    description: The 15% OFF sign-up form.
+
+paths:
+  /api/hello:
+    get:
+      tags: [System]
+      summary: Health check (implemented)
+      operationId: getHello
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string, example: Hello World }
+
+  /api/categories:
+    get:
+      tags: [Catalog]
+      summary: List categories
+      description: Feeds Browse by Category, the search category select and the tabs on Best Seller and Just Landing.
+      operationId: listCategories
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Category" }
+
+  /api/products:
+    get:
+      tags: [Catalog]
+      summary: List or search products
+      description: |
+        Feeds the search form, the Best Seller and Just Landing rows (`collection`) and their category tabs (`category`).
+        Leave a filter out to mean "All".
+      operationId: listProducts
+      parameters:
+        - name: q
+          in: query
+          description: Text from the search box, matched against name and brand.
+          schema: { type: string }
+        - name: category
+          in: query
+          description: A category slug from `GET /api/categories`.
+          schema: { type: string, example: fruits-vegetables }
+        - name: collection
+          in: query
+          schema: { type: string, enum: [best-seller, just-landing] }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        "200":
+          description: OK. An empty array renders "No products in this category yet."
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /api/products/{slug}:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    get:
+      tags: [Catalog]
+      summary: Get a product
+      description: Feeds the product detail page.
+      operationId: getProduct
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductDetail" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/products/{slug}/related:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    get:
+      tags: [Catalog]
+      summary: List related products
+      description: Feeds "You May Also Like" on the product detail page. Never includes the product itself.
+      operationId: listRelatedProducts
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 12, default: 4 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/promotions:
+    get:
+      tags: [Promotions]
+      summary: Get home page promotions
+      description: Feeds the hero slider, the promo banner beside it and Featured Brands.
+      operationId: getPromotions
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Promotions" }
+
+  /api/deals:
+    get:
+      tags: [Promotions]
+      summary: Get today's deals
+      description: Feeds Top Saver Today, its countdown and each card's sold progress bar.
+      operationId: getDeals
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Deals" }
+
+  /api/cart:
+    get:
+      tags: [Cart]
+      summary: Get the cart
+      description: Feeds the cart summary in the header. A new session gets an empty cart.
+      operationId: getCart
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Cart" }
+
+  /api/cart/items:
+    post:
+      tags: [Cart]
+      summary: Add to cart
+      description: Called by Add To Cart. Adding a product already in the cart increases its quantity.
+      operationId: addCartItem
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug, quantity]
+              properties:
+                slug: { type: string, example: british-beef-mince }
+                quantity: { type: integer, minimum: 1, example: 2 }
+      responses:
+        "200":
+          description: The updated cart.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Cart" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/wishlist:
+    get:
+      tags: [Wishlist]
+      summary: Get the wishlist
+      description: Feeds the wishlist count and each heart's pressed state.
+      operationId: getWishlist
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Wishlist" }
+
+  /api/wishlist/{slug}:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    put:
+      tags: [Wishlist]
+      summary: Save to wishlist
+      description: Pressing an empty heart. Idempotent.
+      operationId: addToWishlist
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The updated wishlist.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Wishlist" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Wishlist]
+      summary: Remove from wishlist
+      description: Pressing a filled heart. Idempotent.
+      operationId: removeFromWishlist
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The updated wishlist.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Wishlist" }
+
+  /api/auth/register:
+    post:
+      tags: [Account]
+      summary: Sign up
+      description: |
+        Called by Register Now. "Re-enter Password" is checked in the browser and is not sent.
+        On success the 15% off code is emailed, and the form shows "Thanks! Your 15% off is on its way."
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password, minLength: 8, writeOnly: true }
+      responses:
+        "201":
+          description: Account created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, email]
+                properties:
+                  id: { type: string }
+                  email: { type: string, format: email }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409":
+          description: The email already has an account.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: farmart_session
+      description: Anonymous session cookie, set on the first response, that keeps the cart and wishlist.
+
+  parameters:
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema: { type: string, example: british-beef-mince }
+
+  responses:
+    BadRequest:
+      description: The request failed validation.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: No product has that slug.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, example: Product not found }
+
+    Category:
+      type: object
+      required: [slug, name, emoji]
+      properties:
+        slug: { type: string, example: fruits-vegetables }
+        name: { type: string, example: Fruits & Vegetables }
+        emoji: { type: string, example: 🍊 }
+
+    Product:
+      type: object
+      description: A product card. Prices are in USD.
+      required: [slug, brand, name, emoji, rating, reviews, unit, price]
+      properties:
+        slug: { type: string, example: british-beef-mince }
+        brand: { type: string, example: Meat Brand }
+        name: { type: string, example: British Beef Mince (10% Fat) }
+        emoji: { type: string, example: 🥩 }
+        category: { type: string, description: 'Category name. Absent when the product is in no category, so it only shows under "All".', example: Raw Meats }
+        rating: { type: integer, minimum: 0, maximum: 5, example: 4 }
+        reviews: { type: integer, minimum: 0, example: 8 }
+        unit: { type: string, example: 500g }
+        price: { type: number, example: 18.5 }
+        was:
+          type: number
+          description: Price before the sale. When present, the card shows the sale badge ("Save 18%") and a struck-through price.
+          example: 22.5
+
+    ProductDetail:
+      allOf:
+        - $ref: "#/components/schemas/Product"
+        - type: object
+          required: [description, details]
+          properties:
+            description: { type: string, example: "Lean British beef, minced fresh and ready for bolognese, burgers or a weeknight chilli." }
+            details:
+              type: object
+              description: Label and value pairs for the Details table, in display order.
+              additionalProperties: { type: string }
+              example: { Origin: United Kingdom, Storage: Keep refrigerated below 5°C, Fat content: 10% }
+
+    Deal:
+      allOf:
+        - $ref: "#/components/schemas/Product"
+        - type: object
+          required: [sold, stock]
+          properties:
+            sold: { type: integer, minimum: 0, example: 25 }
+            stock: { type: integer, minimum: 1, description: The progress bar shows sold / stock, example: 100 }
+
+    Deals:
+      type: object
+      required: [expiresAt, items]
+      properties:
+        expiresAt: { type: string, format: date-time, description: End of the countdown }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Deal" }
+
+    Promotions:
+      type: object
+      required: [slides, banner, brands]
+      properties:
+        slides:
+          type: array
+          items: { $ref: "#/components/schemas/Banner" }
+        banner: { $ref: "#/components/schemas/Banner" }
+        brands:
+          type: array
+          items:
+            type: object
+            required: [brand, title, emoji, href]
+            properties:
+              brand: { type: string, example: Tea Joy }
+              title: { type: string, example: Happy Tea 100% Organic. From $29.9 }
+              emoji: { type: string, example: 🍵 }
+              color: { type: string, enum: [lilac, peach, blue, green] }
+              href: { type: string }
+
+    Banner:
+      type: object
+      required: [title, text, emoji, alt, href]
+      properties:
+        title: { type: string, example: Active Summer With Juice Milk 300ml }
+        text: { type: string, description: May contain line breaks (\n)., example: "New arrivals with natural fruits, juice, milks, essential for summer." }
+        emoji: { type: string, example: 🧃 }
+        alt: { type: string, description: Accessible name for the emoji art, example: Juice carton }
+        href: { type: string, description: Where Shop Now goes, example: "/#best" }
+
+    Cart:
+      type: object
+      required: [count, total, items]
+      properties:
+        count: { type: integer, minimum: 0, description: Sum of quantities, example: 2 }
+        total: { type: number, description: Sum of line totals in USD, example: 37 }
+        items:
+          type: array
+          items:
+            type: object
+            required: [slug, name, price, quantity]
+            properties:
+              slug: { type: string, example: british-beef-mince }
+              name: { type: string, example: British Beef Mince (10% Fat) }
+              price: { type: number, example: 18.5 }
+              quantity: { type: integer, minimum: 1, example: 2 }
+
+    Wishlist:
+      type: object
+      required: [count, slugs]
+      properties:
+        count: { type: integer, minimum: 0, example: 1 }
+        slugs:
+          type: array
+          items: { type: string }
+          example: [blood-oranges]

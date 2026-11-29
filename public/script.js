@@ -1,56 +1,40 @@
-// Names and prices are best guesses: the source screenshot is too blurry to read them exactly.
-const products = {
-  "saver-row": [
-    { brand: "Brand Name", name: "Karlbeck's Beer 350ml x 24 Pieces", emoji: "🍺", rating: 5, reviews: 12, unit: "24 pieces", price: 39.0, sold: 70, soldLabel: "Sold: 35/50" },
-    { brand: "Meat Brand", name: "British Beef Mince (10% Fat)", emoji: "🥩", rating: 4, reviews: 8, unit: "500g", price: 18.5, was: 22.5, badge: "Save 18%", sold: 30, soldLabel: "Sold: 25/100" },
-    { brand: "Farmart", name: "Farmart Farmhouse Soft White", emoji: "🍞", rating: 4, reviews: 5, unit: "800g", price: 12.7, sold: 50, soldLabel: "Sold: 8/20" },
-    { brand: "Brand Name", name: "Blood Oranges, Sweet & Juicy", emoji: "🍊", rating: 5, reviews: 9, unit: "1kg", price: 12.2, sold: 65, soldLabel: "Sold: 65/100" },
-    { brand: "Farmart", name: "Organic Hass Avocado", emoji: "🥑", rating: 4, reviews: 6, unit: "2 pieces", price: 6.9, sold: 40, soldLabel: "Sold: 20/50" },
-  ],
-  "best-row": [
-    { brand: "Brand Name", name: "Tuna Steak Marinated", emoji: "🐟", cat: "Frozen Seafoods", rating: 5, reviews: 11, unit: "1kg", price: 18.2 },
-    { brand: "Farmart", name: "British Beef Mince Upgrade (10% Fat)", emoji: "🥓", cat: "Raw Meats", rating: 5, reviews: 6, unit: "500g", price: 39.0 },
-    { brand: "MartFury", name: "US Yellow Melon Yellow", emoji: "🍋", cat: "Fruits & Vegetables", rating: 5, reviews: 12, unit: "1pc", price: 5.9, was: 8.1, badge: "Save 27%" },
-    { brand: "Farmart", name: "Spiced Snacks 6 Variety Pack", emoji: "🍟", rating: 4, reviews: 3, unit: "150g", price: 12.3, was: 17.5, badge: "Save 30%" },
-    { brand: "Farmart", name: "Chestnut Coffee", emoji: "\u2615\uFE0F", cat: "Coffee & Teas", rating: 5, reviews: 14, unit: "Fully sugar-free", price: 28.0 },
-    { brand: "Brand Name", name: "Canned Rice With Tofu", emoji: "🍛", rating: 5, reviews: 12, unit: "1 box", price: 12.14, was: 16.5, badge: "Save 26%" },
-    { brand: "Farmart", name: "Whole Fresh Milk", emoji: "🥛", cat: "Milks & Dairies", rating: 4, reviews: 7, unit: "1L", price: 3.4 },
-    { brand: "MartFury", name: "Salmon Cat Food", emoji: "🐈", cat: "Pet Foods", rating: 4, reviews: 5, unit: "400g", price: 7.5 },
-  ],
-  "landing-row": [
-    { brand: "Farmart", name: "Sliced Ham Platter", emoji: "🍖", cat: "Raw Meats", rating: 5, reviews: 4, unit: "300g", price: 14.5 },
-    { brand: "Farmart", name: "Ready Meal Lasagne", emoji: "🍱", rating: 4, reviews: 9, unit: "400g", price: 8.2 },
-    { brand: "Brand Name", name: "Craft Lager Bottle", emoji: "🍾", rating: 4, reviews: 3, unit: "330ml", price: 4.5 },
-    { brand: "Brand Name", name: "Wild Flower Honey", emoji: "🍯", rating: 5, reviews: 15, unit: "250g", price: 9.9, was: 12.5, badge: "Save 20%" },
-    { brand: "Farmart", name: "Dairy Cream Carton", emoji: "🧈", cat: "Milks & Dairies", rating: 4, reviews: 5, unit: "500ml", price: 5.1 },
-    { brand: "MartFury", name: "Crunchy Pet Biscuits", emoji: "🦴", cat: "Pet Foods", rating: 5, reviews: 2, unit: "2kg", price: 11.0 },
-    { brand: "Farmart", name: "Atlantic Salmon Fillet", emoji: "🐟", cat: "Frozen Seafoods", rating: 5, reviews: 8, unit: "400g", price: 16.4 },
-    { brand: "Brand Name", name: "Ground Coffee Beans", emoji: "\u2615\uFE0F", cat: "Coffee & Teas", rating: 5, reviews: 10, unit: "250g", price: 13.5 },
-    { brand: "Farmart", name: "Crisp Red Apples", emoji: "🍎", cat: "Fruits & Vegetables", rating: 4, reviews: 6, unit: "1kg", price: 4.2 },
-  ],
-};
+// Content comes from the API in app/api/, which reads SQLite (seeded from data/seed.sql).
 
-const tabs = ["All", "Fruits & Vegetables", "Frozen Seafoods", "Raw Meats", "Coffee & Teas", "Pet Foods", "Milks & Dairies"];
+// Rows that list a collection, keyed by element id
+const collections = { "best-row": "best-seller", "landing-row": "just-landing" };
+// ponytail: the six tabs from the design, as category slugs. Their labels come from /api/categories.
+const tabs = ["fruits-vegetables", "frozen-seafoods", "raw-meats", "coffees-teas", "pet-foods", "milks-dairies"];
+// Category names by slug, filled by loadCategories()
+const names = {};
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const money = (n) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+// API text goes into innerHTML, so escape it
+const esc = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+async function api(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`${path} answered ${res.status}`);
+  return res.json();
+}
 
 // ponytail: cart lives in memory and resets on reload, add localStorage if it must persist.
 const cart = { count: 10, total: 3490.59 };
 
 function cardHTML(p) {
+  const saving = p.was ? Math.round(((p.was - p.price) / p.was) * 100) : 0;
   return `
     <article class="card" data-price="${p.price}">
-      ${p.badge ? `<span class="sale">${p.badge}</span>` : ""}
-      <button class="heart" type="button" aria-pressed="false" aria-label="Add ${p.name} to wishlist">♥</button>
-      <span class="pic" role="img" aria-label="${p.name}">${p.emoji}</span>
-      <div class="brand">${p.brand}</div>
-      <button class="name" type="button">${p.name}</button>
+      ${saving ? `<span class="sale">Save ${saving}%</span>` : ""}
+      <button class="heart" type="button" aria-pressed="false" aria-label="Add ${esc(p.name)} to wishlist">♥</button>
+      <span class="pic" role="img" aria-label="${esc(p.name)}">${esc(p.emoji)}</span>
+      <div class="brand">${esc(p.brand)}</div>
+      <button class="name" type="button">${esc(p.name)}</button>
       <div class="stars" role="img" aria-label="Rated ${p.rating} out of 5">${"★".repeat(p.rating)}${"☆".repeat(5 - p.rating)}<small>(${p.reviews})</small></div>
-      <small>${p.unit}</small>
+      <small>${esc(p.unit)}</small>
       <div class="price${p.was ? " deal" : ""}">${money(p.price)}${p.was ? `<s>${money(p.was)}</s>` : ""}</div>
-      ${p.sold ? `<div class="sold"><progress max="100" value="${p.sold}" aria-label="Amount sold"></progress>${p.soldLabel}</div>` : ""}
+      ${p.stock ? `<div class="sold"><progress max="${p.stock}" value="${p.sold}" aria-label="Amount sold"></progress>Sold: ${p.sold}/${p.stock}</div>` : ""}
       <div class="buy">
         <div class="qty">
           <button type="button" data-step="-1" aria-label="Decrease quantity">−</button>
@@ -63,13 +47,19 @@ function cardHTML(p) {
     </article>`;
 }
 
-function renderRow(id, tab = "All") {
-  const row = document.getElementById(id);
-  const items = products[id].filter((p) => tab === "All" || p.cat === tab);
-  row.innerHTML = items.map((p) => cardHTML(p)).join("") || `<p class="empty">No products in this category yet.</p>`;
+// items is null when the request failed
+function fillRow(row, items, empty) {
+  row.innerHTML = items?.map(cardHTML).join("") || `<p class="empty">${items ? empty : "Couldn't load products. Please refresh the page."}</p>`;
   $(".card", row)?.classList.add("active");
   row.scrollLeft = 0;
   syncArrows(row);
+}
+
+async function loadRow(row, path, empty = "No products in this category yet.") {
+  row.dataset.path = path;
+  const items = await api(path).catch(() => null);
+  // A later tab click replaced this request, so drop its answer
+  if (row.dataset.path === path) fillRow(row, items, empty);
 }
 
 function syncArrows(row) {
@@ -95,7 +85,97 @@ function updateCart() {
   $("#cart-total").textContent = money(cart.total);
 }
 
-// Arrows and tabs
+async function loadCategories() {
+  const categories = await api("/api/categories");
+  for (const { slug, name } of categories) names[slug] = name;
+
+  const row = $("#categories");
+  row.innerHTML = categories
+    .map((c) => `<a href="?category=${encodeURIComponent(c.slug)}"><span aria-hidden="true">${esc(c.emoji)}</span>${esc(c.name)}</a>`)
+    .join("");
+  syncArrows(row);
+
+  $("#search-category").insertAdjacentHTML("beforeend", categories.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join(""));
+
+  $$(".tabs").forEach((box) => {
+    const row = document.getElementById(box.dataset.row);
+    box.innerHTML = ["", ...tabs]
+      .map((slug) => `<button type="button" data-category="${slug}" aria-pressed="${!slug}">${slug ? esc(names[slug]) : "All"}</button>`)
+      .join("");
+    box.addEventListener("click", (e) => {
+      const tab = e.target.closest("button");
+      if (!tab) return;
+      $$("button", box).forEach((b) => b.setAttribute("aria-pressed", b === tab));
+      loadRow(row, `/api/products?${new URLSearchParams({ collection: collections[row.id], category: tab.dataset.category })}`);
+    });
+  });
+}
+
+// The search form submits to /?q=&category=, so results survive a reload and work with the back button
+function search() {
+  const params = new URLSearchParams(location.search);
+  const q = params.get("q")?.trim() ?? "";
+  const category = params.get("category") ?? "";
+  if (!q && !category) return;
+
+  $("#search-input").value = q;
+  $("#search-category").value = category;
+  $("#results-title").textContent = [q ? `Results for “${q}”` : "All products", names[category] ? `in ${names[category]}` : ""].join(" ").trim();
+  $("#results").hidden = false;
+  loadRow($("#results-row"), `/api/products?${new URLSearchParams({ q, category, limit: 50 })}`, "No products match your search.");
+}
+
+async function loadPromotions() {
+  const { slides, banner, brands } = await api("/api/promotions");
+  const art = (b) => `<span class="art" role="img" aria-label="${esc(b.alt)}">${esc(b.emoji)}</span>`;
+  const text = (s) => esc(s).replaceAll("\n", "<br>");
+
+  $("#slider").insertAdjacentHTML("afterbegin", slides.map((s, i) => `
+    <article class="slide"${i ? " hidden" : ""}>
+      <div>
+        <h1>${esc(s.title)}</h1>
+        <p>${text(s.text)}</p>
+        <a class="btn-white" href="${esc(s.href)}">Shop Now</a>
+      </div>
+      ${art(s)}
+    </article>`).join(""));
+  $("#promo").innerHTML = `<h2>${esc(banner.title)}</h2><p>${text(banner.text)}</p><a class="btn-white" href="${esc(banner.href)}">Shop Now</a>${art(banner)}`;
+
+  const row = $("#brands");
+  row.innerHTML = brands
+    .map((b) => `<a href="${esc(b.href)}"><span class="tile ${esc(b.color)}" aria-hidden="true">${esc(b.emoji)}</span><small>${esc(b.brand)}</small>${esc(b.title)}</a>`)
+    .join("");
+  syncArrows(row);
+
+  // Hero slider
+  const slideEls = $$(".slide");
+  $(".dots").innerHTML = slideEls.map((_, i) => `<button type="button" aria-label="Slide ${i + 1}"${i ? "" : ' aria-current="true"'}></button>`).join("");
+  const dots = $$(".dots button");
+  dots.forEach((dot, i) => {
+    dot.onclick = () => {
+      slideEls.forEach((slide, j) => (slide.hidden = i !== j));
+      dots.forEach((d, j) => (i === j ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")));
+    };
+  });
+}
+
+async function loadDeals() {
+  const deals = await api("/api/deals").catch(() => null);
+  fillRow($("#saver-row"), deals?.items, "No deals today.");
+  if (!deals) return;
+
+  // Countdown to when the deals end
+  const end = new Date(deals.expiresAt);
+  const tick = () => {
+    const seconds = Math.max(0, Math.floor((end - Date.now()) / 1000));
+    const parts = [seconds / 3600, (seconds % 3600) / 60, seconds % 60];
+    $("#countdown").textContent = parts.map((n) => String(Math.floor(n)).padStart(2, "0")).join(":");
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+// Arrows
 $$(".arrows").forEach((box) => {
   const row = document.getElementById(box.dataset.row);
   box.innerHTML = `
@@ -107,19 +187,6 @@ $$(".arrows").forEach((box) => {
   row.addEventListener("scroll", () => syncArrows(row), { passive: true });
   addEventListener("resize", () => syncArrows(row));
 });
-
-$$(".tabs").forEach((box) => {
-  box.innerHTML = tabs.map((t, i) => `<button type="button" aria-pressed="${i === 0}">${t.replace("&", "&amp;")}</button>`).join("");
-  box.addEventListener("click", (e) => {
-    const tab = e.target.closest("button");
-    if (!tab) return;
-    $$("button", box).forEach((b) => b.setAttribute("aria-pressed", b === tab));
-    renderRow(box.dataset.row, tab.textContent);
-  });
-});
-
-Object.keys(products).forEach((id) => renderRow(id));
-$$(".categories, .brands").forEach(syncArrows);
 
 // One expanded card per row, following the pointer or keyboard focus
 document.addEventListener("pointerover", (e) => setActive(e.target.closest(".card")));
@@ -147,26 +214,12 @@ document.addEventListener("click", (e) => {
   }
 });
 
-// Hero slider
-const slides = $$(".slide");
-const dots = $$(".dots button");
-dots.forEach((dot, i) => {
-  dot.onclick = () => {
-    slides.forEach((slide, j) => (slide.hidden = i !== j));
-    dots.forEach((d, j) => (i === j ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")));
-  };
-});
-
-// Countdown to local midnight
-function tick() {
-  const end = new Date();
-  end.setHours(24, 0, 0, 0);
-  const seconds = Math.floor((end - Date.now()) / 1000);
-  const parts = [seconds / 3600, (seconds % 3600) / 60, seconds % 60];
-  $("#countdown").textContent = parts.map((n) => String(Math.floor(n)).padStart(2, "0")).join(":");
-}
-tick();
-setInterval(tick, 1000);
+// Load the page content
+for (const [id, collection] of Object.entries(collections)) loadRow(document.getElementById(id), `/api/products?collection=${collection}`);
+loadDeals();
+loadPromotions().catch(console.error);
+// search() still runs if categories fail, its title just leaves out the category name
+loadCategories().catch(console.error).finally(search);
 
 // Signup
 // ponytail: no backend, so nothing is sent or stored. Post to a real endpoint when one exists.

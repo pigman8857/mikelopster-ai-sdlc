@@ -43,3 +43,6 @@ next-env.d.ts
 
 # storybook
 /storybook-static
+
+# SQLite database, created from data/seed.sql on first use
+/data/*.db*

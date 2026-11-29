@@ -17,16 +17,14 @@
       <span><strong>Farmart</strong><small>GROCERY</small></span>
     </a>
 
+    <!-- Submits to /?q=&category=, which script.js reads to show results -->
     <form class="search" role="search">
       <label class="sr-only" for="search-category">Category</label>
-      <select id="search-category">
-        <option>All Categories</option>
-        <option>Fruits &amp; Vegetables</option>
-        <option>Frozen Seafoods</option>
-        <option>Raw Meats</option>
+      <select id="search-category" name="category">
+        <option value="">All Categories</option>
       </select>
       <label class="sr-only" for="search-input">Search products</label>
-      <input id="search-input" type="search" placeholder="I'm searching for...">
+      <input id="search-input" name="q" type="search" placeholder="I'm searching for...">
       <button type="submit" aria-label="Search">🔍</button>
     </form>
 
@@ -59,37 +57,20 @@
   </nav>
 
   <main>
+    <section class="container section" id="results" hidden aria-labelledby="results-title">
+      <div class="section-head">
+        <h2 id="results-title">Search Results</h2>
+        <div class="arrows" data-row="results-row"></div>
+      </div>
+      <div class="row products" id="results-row"></div>
+    </section>
+
     <div class="band">
       <section class="container hero" aria-label="Promotions">
-        <div class="slider">
-          <article class="slide">
-            <div>
-              <h1>Active Summer With Juice Milk 300ml</h1>
-              <p>New arrivals with natural fruits, juice, milks, essential for summer.</p>
-              <a class="btn-white" href="#best">Shop Now</a>
-            </div>
-            <span class="art" role="img" aria-label="Juice carton">🧃</span>
-          </article>
-          <article class="slide" hidden>
-            <div>
-              <h1>Fresh Fruit Delivered Every Morning</h1>
-              <p>Picked at dawn and at your door the same day.</p>
-              <a class="btn-white" href="#best">Shop Now</a>
-            </div>
-            <span class="art" role="img" aria-label="Oranges">🍊</span>
-          </article>
-          <div class="dots">
-            <button type="button" aria-label="Slide 1" aria-current="true"></button>
-            <button type="button" aria-label="Slide 2"></button>
-          </div>
+        <div class="slider" id="slider">
+          <div class="dots"></div>
         </div>
-
-        <article class="promo">
-          <h2>20% SALE OFF</h2>
-          <p>Synthetic seeds<br>Net 2.0 OZ</p>
-          <a class="btn-white" href="#saver">Shop Now</a>
-          <span class="art" role="img" aria-label="Food box">🥡</span>
-        </article>
+        <article class="promo" id="promo"></article>
       </section>
     </div>
 
@@ -99,16 +80,7 @@
         <a class="more" href="#">All Categories ›</a>
         <div class="arrows" data-row="categories"></div>
       </div>
-      <div class="row categories" id="categories">
-        <a href="#"><span aria-hidden="true">🍊</span>Fruits &amp; Vegetables</a>
-        <a href="#"><span aria-hidden="true">🥖</span>Breads &amp; Sweets</a>
-        <a href="#"><span aria-hidden="true">🦀</span>Frozen Seafoods</a>
-        <a href="#"><span aria-hidden="true">🥩</span>Raw Meats</a>
-        <a href="#"><span aria-hidden="true">🍷</span>Wines &amp; Alcohol Drinks</a>
-        <a href="#"><span aria-hidden="true">&#x2615;&#xFE0F;</span>Coffees and Teas</a>
-        <a href="#"><span aria-hidden="true">🥛</span>Milks and Dairies</a>
-        <a href="#"><span aria-hidden="true">🐾</span>Pet Foods</a>
-      </div>
+      <div class="row categories" id="categories"></div>
     </section>
 
     <section class="container section">
@@ -117,12 +89,7 @@
         <a class="more" href="#">All Offers ›</a>
         <div class="arrows" data-row="brands"></div>
       </div>
-      <div class="row brands" id="brands">
-        <a href="#"><span class="tile lilac" aria-hidden="true">🍿</span><small>Snackworks</small>New Snacks Release</a>
-        <a href="#"><span class="tile peach" aria-hidden="true">🍵</span><small>Tea Joy</small>Happy Tea 100% Organic. From $29.9</a>
-        <a href="#"><span class="tile blue" aria-hidden="true">🥫</span><small>Soda Brand</small>Soda Can Box 24 Pieces - 30% OFF</a>
-        <a href="#"><span class="tile green" aria-hidden="true">🌭</span><small>Farmart</small>Fresh Meat Sausage. BUY 2 GET 1!</a>
-      </div>
+      <div class="row brands" id="brands"></div>
     </section>
 
     <section class="container section saver" id="saver">

@@ -13,18 +13,45 @@ npm run lint
 npx tsc --noEmit             # run `npx next typegen` first if PageProps types for a new route are missing
 npm run storybook            # http://localhost:6006
 npm run build-storybook      # checks every story compiles, no browser needed
-node lib/design-md.check.mjs # the only test, an assert script for the DESIGN.md parser
+npm test                     # API unit tests: lib/db.ts and the route handlers, on an in-memory database
+npm run test:integration     # builds, starts `next start` on a temp database, checks each endpoint against openapi.yaml
+node lib/design-md.check.mjs # assert script for the DESIGN.md parser
 npx @google/design.md lint DESIGN.md
 ```
 
-There is no test runner. `lib/design-md.check.mjs` imports a `.ts` file directly, so it needs a Node version that strips types (24 works). The module-type warning it prints is harmless.
+`next dev` refuses to start a second server in this folder. If one is already on port 3000, check against that one, not a new one.
 
-## Two separate front ends
+## What serves what
 
-- **Storefront at `/`**: plain `public/index.html`, `style.css` and `script.js`. A `beforeFiles` rewrite in `next.config.ts` serves it ahead of `app/page.tsx`, so that starter page never shows. It doesn't use React, Tailwind, tokens or env vars, and it has its own product data in `script.js`.
+- **Storefront at `/`**: plain `public/index.html`, `style.css` and `script.js`. A `beforeFiles` rewrite in `next.config.ts` serves it ahead of `app/page.tsx`, so that starter page never shows. It doesn't use React, Tailwind, tokens or env vars. `script.js` fills every row from the API (see "API and database") and shows search results for `/?q=&category=`, the URL the search form and the category links submit to.
 - **Next app**: `/design` (the living design system), `/products/[slug]` (product detail, data in `lib/products.ts`) and `/flow` (an overview of every page, see "Adding a page or link" below).
+- **Static docs pages in `public/`**: `/docs` (Swagger UI for the API spec, via a second `beforeFiles` rewrite to `public/docs/index.html`) and `/mermaid.html` (the database ER diagram). Both load their library from a CDN at a pinned version with an SRI `integrity` hash, so bumping the version means recomputing the hash.
 
 Changing a token in `DESIGN.md` does not change the storefront. Update `public/style.css` by hand to match. Link to `/` with `prefetch={false}`, because it's a static file rather than a Next route.
+
+## API and database
+
+Route handlers in `app/api/` read SQLite through `node:sqlite` (Node 24, no driver package). `lib/db.ts` opens `data/farmart.db`, creating and seeding it from `data/seed.sql` the first time; the `.db` file is gitignored, so delete it to reseed. `public/docs/openapi.yaml` is the API spec, and its `info.description` says which endpoints are implemented: today the ones the storefront calls (categories, products with search, promotions, deals), while cart, wishlist, register and product detail are designed but not built. The product detail page still reads `lib/products.ts`, so a product's data lives in two places until it moves to SQLite.
+
+Rules for handlers:
+
+- Query through `all()` from `lib/db.ts`. It calls `io()` first, because `node:sqlite` is synchronous and Next would otherwise prerender the result at build time. `npm run build` lists every database route as `ƒ`; a `○` means a handler skipped `all()`.
+- `all()` drops NULL columns, because the spec marks those fields optional rather than nullable.
+- Answer a bad query parameter with 400 and `{ message }`, the spec's `Error` schema.
+- Match search text with `instr()`, not `LIKE`, so `%` and `_` are plain text.
+
+The storefront puts API text into `innerHTML`, so `script.js` passes every value through `esc()`. Its Best Seller and Just Landing tabs are a fixed list of category slugs (`tabs`); a new category shows up in Browse by Category and the search dropdown, but not as a tab.
+
+To add or change an endpoint:
+
+1. Write the handler in `app/api/<name>/route.ts`, following the rules above.
+2. Add or update its path and schemas in `public/docs/openapi.yaml`, and its line in `info.description`. `npx @redocly/cli lint public/docs/openapi.yaml` reports no errors.
+3. If the schema changes, edit `data/seed.sql`, update the hand-written ER diagram in `public/mermaid.html` to match, and delete `data/farmart.db`.
+4. Add handler tests to `test/api.test.mjs` and the path to the spec check in `test/api.integration.test.mjs`.
+
+The endpoint is done when `npm test` and `npm run test:integration` both pass.
+
+Tests use `node:test`, with no test framework, and import `.ts` files directly through Node 24's type stripping; the module-type warning is harmless. `test/hooks.mjs` resolves `@/` and `next/cache` the way Next's bundler does. `FARMART_DB` points `lib/db.ts` at another database: unit tests use `:memory:`, and the integration test gives `next start` a temporary file, so neither touches `data/farmart.db`.
 
 ## Adding a page or link
 

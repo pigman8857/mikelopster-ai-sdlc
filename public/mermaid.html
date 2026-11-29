@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farmart Database · ER Diagram</title>
+  <style>
+    body { margin: 0 auto; max-width: 1200px; padding: 24px 16px; font-family: system-ui, sans-serif; color: #222; }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    p { margin: 0 0 24px; color: #666; }
+    .mermaid { margin: 0; overflow-x: auto; }
+    details { margin-top: 24px; }
+    summary { cursor: pointer; font-weight: 600; }
+    details pre { padding: 16px; overflow-x: auto; border-radius: 6px; background: #f4f5f7; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>Farmart Database</h1>
+  <p>ER diagram of the SQLite schema in <code>data/seed.sql</code>. A <code>?</code> after a type means the column can be NULL.</p>
+
+  <!-- ponytail: written by hand from data/seed.sql. Update it when the schema changes. -->
+  <pre class="mermaid" id="er">
+erDiagram
+  direction LR
+
+  categories |o..o{ products : groups
+
+  categories {
+    TEXT slug PK
+    TEXT name
+    TEXT emoji
+  }
+
+  products {
+    TEXT slug PK
+    TEXT brand
+    TEXT name
+    TEXT emoji
+    TEXT? category FK "categories.slug"
+    INTEGER rating "0 to 5"
+    INTEGER reviews "at least 0"
+    TEXT unit
+    REAL price "USD, at least 0"
+    REAL? was "price before the sale, above price"
+    TEXT? collection "best-seller or just-landing"
+    INTEGER? sold "Top Saver deals only"
+    INTEGER? stock "Top Saver deals only, at least 1"
+  }
+
+  banners {
+    INTEGER rowid PK "implicit, sets display order"
+    TEXT kind "slide or banner"
+    TEXT title
+    TEXT text
+    TEXT emoji
+    TEXT alt
+    TEXT href
+  }
+
+  featured_brands {
+    INTEGER rowid PK "implicit, sets display order"
+    TEXT brand
+    TEXT title
+    TEXT emoji
+    TEXT color "lilac, peach, blue or green"
+    TEXT href
+  }
+  </pre>
+
+  <details>
+    <summary>Mermaid source</summary>
+    <pre><code id="source"></code></pre>
+  </details>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@12.4.0/dist/mermaid.min.js" integrity="sha384-n1jHfucCtiftsu9hl/KCcarRUTI3jLj33rYUj5vXdu3PkUfNVZh6p9TcXnwiHLv/" crossorigin="anonymous"></script>
+  <script>
+    // Copy the source before Mermaid replaces it with the SVG
+    document.getElementById("source").textContent = document.getElementById("er").textContent.trim();
+    mermaid.initialize({ startOnLoad: false });
+    mermaid.run();
+  </script>
+</body>
+</html>

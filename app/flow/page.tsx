@@ -11,6 +11,8 @@ const pages = [
   { id: "product", x: 560, y: 360, path: "/products/british-beef-mince", title: "Product Detail · /products/[slug]" },
   { id: "storefront", x: 1120, y: 0, path: "/", title: "Storefront" },
   { id: "notfound", x: 1120, y: 520, path: "/products/nope", title: "404 · unknown slug" },
+  { id: "docs", x: 0, y: 560, path: "/docs", title: "API Docs · Swagger UI" },
+  { id: "erd", x: 560, y: 760, path: "/mermaid.html", title: "Database · ER Diagram" },
 ];
 
 // The page renders at desktop width, then shrinks to fit the node
