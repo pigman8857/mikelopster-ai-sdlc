@@ -46,3 +46,7 @@ next-env.d.ts
 
 # SQLite database, created from data/seed.sql on first use
 /data/*.db*
+
+# graphify: generated graph and settings backup
+/graphify-out/
+/.claude/*.graphify-bak
