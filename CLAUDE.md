@@ -14,7 +14,7 @@ npx tsc --noEmit             # run `npx next typegen` first if PageProps types f
 npm run storybook            # http://localhost:6006
 npm run build-storybook      # checks every story compiles, no browser needed
 npm run db:reset             # rebuild data/farmart.db from data/seed.sql (stop `next dev` first)
-npm test                     # API unit tests: lib/db.ts and the route handlers, on an in-memory database
+npm test                     # unit tests: lib/db.ts and the route handlers on an in-memory database, and the Claude command guard
 npm run test:integration     # builds, starts `next start` on a temp database, checks each endpoint against openapi.yaml
 node lib/design-md.check.mjs # assert script for the DESIGN.md parser
 npx @google/design.md lint DESIGN.md
@@ -113,6 +113,15 @@ A story file sits next to its component, as `components/<name>.stories.tsx`, and
 - **404s:** `notFound()` runs after a streamed response has committed to 200 in production, even though dev returns 404. `proxy.ts` rejects unknown product slugs to get a real 404, so any new dynamic route needs the same treatment.
 - **Tailwind breakpoints:** `max-[640px]` means `width < 640px`. `DESIGN.md` defines mobile as ≤ 640px and desktop as > 1024px, so use `max-[641px]` and `min-[1025px]`.
 - **Tailwind setup:** it runs through the `@tailwindcss/turbopack` loader in `next.config.ts`. There is no `postcss.config` or `tailwind.config`, and none should be added.
+
+## Claude Code hooks
+
+`.claude/settings.json` registers two sets of hooks:
+
+- **Command guard**: `.claude/hooks/block-dangerous.mjs` blocks `rm` with both recursive and force flags, and every form of `git push` force, including `--force-with-lease` and `+branch`. When it blocks a command, ask the user to run it with the `!` prefix instead of finding another way to do the same thing. To change what it blocks, add the case to `blocked` or `allowed` in `test/hook.test.mjs` first.
+- **graphify**: reminders to use the code graph, written by `graphify claude install`.
+
+`graphify-out/` is gitignored, so `graphify update .` builds it in a fresh clone. The graph has two gaps, so read the source for these: `data/seed.sql` isn't in it, and neither are the `fetch` calls that link `public/script.js` to the handlers in `app/api/`.
 
 ## graphify
 
