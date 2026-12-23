@@ -57,6 +57,28 @@ The endpoint is done when `npm test` and `npm run test:integration` both pass.
 
 Tests use `node:test`, with no test framework, and import `.ts` files directly through Node 24's type stripping; the module-type warning is harmless. `test/hooks.mjs` resolves `@/` and `next/cache` the way Next's bundler does. `FARMART_DB` points `lib/db.ts` at another database: unit tests use `:memory:`, and the integration test gives `next start` a temporary file, so neither touches `data/farmart.db`.
 
+## E2E tests
+
+`e2e/` holds the Playwright regression tests: `storefront.spec.ts`, `product.spec.ts` and `pages.spec.ts`. They run against the last build, so use `npm run test:e2e` after changing code. `npx playwright show-report` opens the HTML report.
+
+- Import `test` and `expect` from `./fixtures`, which fails a test on any uncaught page error.
+- The server uses `FARMART_DB=:memory:` on port 3100, so tests never touch `data/farmart.db`.
+- `/docs` and `/mermaid.html` load from a CDN, so their tests need a network and retry twice. `/flow` previews both, so go to it with `waitUntil: "domcontentloaded"`.
+- Tests assert counts from `data/seed.sql` and from `/flow`'s nodes and edges. Update them when either changes.
+
+## Known issues, not fixed yet
+
+Found on 2026-12-23. Remove a line once it is fixed.
+
+- **Signup:** after a password mismatch, editing the password field leaves the error on the confirm field.
+- **Wishlist:** switching tabs drops a row's hearts but keeps `#wish-count`, and one product hearted in two rows counts twice.
+- **Cart:** `/` (starts at 10 items) and `/products` (starts at 0) keep separate carts.
+- **Products:** only the 6 in `lib/products.ts` have a detail page. The other 16 in the database give 404.
+- **Deals:** after midnight the countdown stays at `00:00:00` until a reload, and nothing stops `sold` from passing `stock`.
+- **Search:** words must appear in the typed order, and `lower()` folds ASCII only.
+- **Missing data:** no promo banner breaks Featured Brands and the slider dots, a `tabs` slug with no category shows `undefined`, and `stock` without `sold` shows `Sold: undefined`.
+- **Hardening:** `script.js` puts `reviews`, `price`, `sold` and `stock` into `innerHTML` without `esc()`, and SQLite accepts text in those columns. No endpoint writes data yet, so escape them before adding one. `href` values are not limited to safe schemes, and there are no security headers.
+
 ## Adding a page or link
 
 `/flow` (`app/flow/page.tsx`) is the overview of the whole UI. Each React Flow node shows a real route in a scaled-down iframe, and each edge is a link from one page to another. Nothing generates it, so any change that adds, removes or moves a page or a link between pages, including in a shared component such as `SiteHeader`, is done only when `/flow` matches the code:
