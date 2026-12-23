@@ -16,9 +16,12 @@ npm run build-storybook      # checks every story compiles, no browser needed
 npm run db:reset             # rebuild data/farmart.db from data/seed.sql (stop `next dev` first)
 npm test                     # unit tests: lib/db.ts and the route handlers on an in-memory database, and the Claude command guard
 npm run test:integration     # builds, starts `next start` on a temp database, checks each endpoint against openapi.yaml
+npm run test:e2e             # builds, then runs the Playwright tests in e2e/ against `next start` on an in-memory database (first time: `npx playwright install chromium`)
 node lib/design-md.check.mjs # assert script for the DESIGN.md parser
 npx @google/design.md lint DESIGN.md
 ```
+
+Before finishing any task, and before every commit, run `npm run lint` and `npm test`. Both must exit 0.
 
 `next dev` refuses to start a second server in this folder. If one is already on port 3000, check against that one, not a new one.
 

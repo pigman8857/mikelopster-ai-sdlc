@@ -11,7 +11,8 @@
     "build-storybook": "storybook build",
     "test": "node --import ./test/hooks.mjs --test test/db.test.mjs test/api.test.mjs test/hook.test.mjs",
     "test:integration": "next build && node --test test/api.integration.test.mjs",
-    "db:reset": "node -e \"require('fs').rmSync('data/farmart.db', { force: true })\" && node --import ./test/hooks.mjs --input-type=module -e \"await import('./lib/db.ts')\""
+    "db:reset": "node -e \"require('fs').rmSync('data/farmart.db', { force: true })\" && node --import ./test/hooks.mjs --input-type=module -e \"await import('./lib/db.ts')\"",
+    "test:e2e": "next build && playwright test"
   },
   "dependencies": {
     "@xyflow/react": "^13.0.2",
@@ -21,6 +22,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@storybook/addon-docs": "^10.6.7",
     "@storybook/nextjs-vite": "^10.6.7",
     "@tailwindcss/turbopack": "^4",
